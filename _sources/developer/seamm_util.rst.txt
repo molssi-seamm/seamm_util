@@ -68,6 +68,14 @@ seamm\_util.include\_open module
    :show-inheritance:
    :undoc-members:
 
+seamm\_util.job\_files module
+-----------------------------
+
+.. automodule:: seamm_util.job_files
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 seamm\_util.list\_definition module
 -----------------------------------
 

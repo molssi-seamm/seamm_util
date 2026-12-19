@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>History &mdash; SEAMM Util 2026.10.30 documentation</title>
+  <title>History &mdash; SEAMM Util 2026.12.19 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/css/custom.css" />
@@ -22,7 +22,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=fcc0a42c"></script>
+      <script src="_static/documentation_options.js?v=9738cb86"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -96,6 +96,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <section id="history">
 <h1>History<a class="headerlink" href="#history" title="Link to this heading"></a></h1>
 <dl class="simple">
+<dt>2026.12.19 – Reading a job’s files, including archived loop iterations</dt><dd><ul class="simple">
+<li><p>New module <code class="docutils literal notranslate"><span class="pre">seamm_util.job_files</span></code>. A loop’s iterations can leave hundreds of
+thousands of small files; to keep a job’s folder small, the iterations of a
+finished loop can be replaced by one zip file in the loop’s folder,
+<code class="docutils literal notranslate"><span class="pre">seamm_iterations.zip</span></code>. <code class="docutils literal notranslate"><span class="pre">JobFolder</span></code> reads a job’s folder with the members
+of those zips shown as if they were on disk: listing folders, file sizes and
+times, and reading files, straight from the zip and without extracting
+anything. <code class="docutils literal notranslate"><span class="pre">extract()</span></code> copies a file out when a real file is needed. A real
+file or folder wins over a member with the same name, and no path can leave
+the job’s folder.</p></li>
+<li><p>The open zips are kept, so that a server opens a zip of a long loop (about a
+second for 250,000 members) once rather than for every request.</p></li>
+<li><p>New command <code class="docutils literal notranslate"><span class="pre">seamm-job-files</span> <span class="pre">ls|cat|extract</span></code> does the same from the shell.</p></li>
+</ul>
+</dd>
 <dt>2026.10.30 – split_values: split a list of values, keeping backslashes</dt><dd><ul class="simple">
 <li><p>New <code class="docutils literal notranslate"><span class="pre">split_values()</span></code> splits a string of values typed by a user at whitespace,
 honouring single and double quotes like <code class="docutils literal notranslate"><span class="pre">shlex.split</span></code>, but keeps backslashes

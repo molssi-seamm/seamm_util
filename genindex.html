@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Index &mdash; SEAMM Util 2026.10.30 documentation</title>
+  <title>Index &mdash; SEAMM Util 2026.12.19 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/css/custom.css" />
@@ -21,7 +21,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=fcc0a42c"></script>
+      <script src="_static/documentation_options.js?v=9738cb86"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -146,10 +146,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Zenodo.add_version">add_version() (seamm_util.zenodo.Zenodo method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.printing.Printer.addHandler">addHandler() (seamm_util.printing.Printer method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.printing.addLevelName">addLevelName() (in module seamm_util.printing)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.md_statistics.analyze_autocorrelation">analyze_autocorrelation() (in module seamm_util.md_statistics)</a>
@@ -157,6 +157,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <li><a href="developer/seamm_util.html#seamm_util.printing.PlaceHolder.append">append() (seamm_util.printing.PlaceHolder method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.md_statistics.ar1">ar1() (in module seamm_util.md_statistics)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.archive">archive (seamm_util.job_files.Entry attribute)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.ARCHIVE_NAME">ARCHIVE_NAME (in module seamm_util.job_files)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.ArchiveCache">ArchiveCache (class in seamm_util.job_files)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser">ArgumentParser (class in seamm_util.argument_parser)</a>
 </li>
@@ -196,14 +202,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.variable_names.clean">clean() (in module seamm_util.variable_names)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.ArchiveCache.clear">clear() (seamm_util.job_files.ArchiveCache method)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.close">close() (seamm_util.job_files.JobFolder method)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.compact_json_encoder.CompactJSONEncoder">CompactJSONEncoder (class in seamm_util.compact_json_encoder)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record.conceptdoi">conceptdoi (seamm_util.zenodo.Record property)</a>
 </li>
-      <li><a href="developer/seamm_util.html#seamm_util.configuration.Configuration">Configuration (class in seamm_util.configuration)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.configuration.Configuration">Configuration (class in seamm_util.configuration)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.compact_json_encoder.CompactJSONEncoder.CONTAINER_TYPES">CONTAINER_TYPES (seamm_util.compact_json_encoder.CompactJSONEncoder attribute)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.water_models.Water.coordinates">coordinates() (seamm_util.water_models.Water method)</a>
@@ -268,9 +278,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.compact_json_encoder.CompactJSONEncoder.encode">encode() (seamm_util.compact_json_encoder.CompactJSONEncoder method)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry">Entry (class in seamm_util.job_files)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser.exists">exists() (seamm_util.argument_parser.ArgumentParser method)</a>
+
+      <ul>
+        <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.exists">(seamm_util.job_files.JobFolder method)</a>
+</li>
+      </ul></li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.extract">extract() (seamm_util.job_files.JobFolder method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -313,7 +331,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <li><a href="developer/seamm_util.html#seamm_util.fingerprint.geometry_fingerprint">geometry_fingerprint() (in module seamm_util.fingerprint)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser.get">get() (seamm_util.argument_parser.ArgumentParser method)</a>
+
+      <ul>
+        <li><a href="developer/seamm_util.html#seamm_util.job_files.ArchiveCache.get">(seamm_util.job_files.ArchiveCache method)</a>
 </li>
+      </ul></li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Zenodo.get_deposit_record">get_deposit_record() (seamm_util.zenodo.Zenodo method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record.get_file">get_file() (seamm_util.zenodo.Record method)</a>
@@ -326,10 +348,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser.get_origins">get_origins() (seamm_util.argument_parser.ArgumentParser method)</a>
 </li>
-      <li><a href="developer/seamm_util.html#seamm_util.plotting.Figure.get_plot">get_plot() (seamm_util.plotting.Figure method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.plotting.Figure.get_plot">get_plot() (seamm_util.plotting.Figure method)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.configuration.Configuration.get_prolog">get_prolog() (seamm_util.configuration.Configuration method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Zenodo.get_record">get_record() (seamm_util.zenodo.Zenodo method)</a>
@@ -382,9 +404,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.root.installation_path">installation_path() (in module seamm_util.root)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.root.installation_root">installation_root() (in module seamm_util.root)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.is_dir">is_dir (seamm_util.job_files.Entry property)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="developer/seamm_util.html#seamm_util.root.installation_root">installation_root() (in module seamm_util.root)</a>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.is_dir">is_dir() (seamm_util.job_files.JobFolder method)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.is_file">is_file (seamm_util.job_files.Entry property)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.is_file">is_file() (seamm_util.job_files.JobFolder method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.variable_names.is_valid">is_valid() (in module seamm_util.variable_names)</a>
 </li>
@@ -410,6 +440,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder">JobFolder (class in seamm_util.job_files)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.seamm_json.JSONDecoder">JSONDecoder (class in seamm_util.seamm_json)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.seamm_json.JSONEncoder">JSONEncoder (class in seamm_util.seamm_json)</a>
@@ -434,12 +466,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.include_open.Open.lineno">lineno (seamm_util.include_open.Open property)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.listdir">listdir() (seamm_util.job_files.JobFolder method)</a>
+</li>
   </ul></td>
 </tr></table>
 
 <h2 id="M">M</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.main">main() (in module seamm_util.job_files)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.printing.Printer.makeRecord">makeRecord() (seamm_util.printing.Printer method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.printing.Manager">Manager (class in seamm_util.printing)</a>
@@ -476,6 +512,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
         <li><a href="developer/seamm_util.html#module-seamm_util.include_open">seamm_util.include_open</a>
 </li>
+        <li><a href="developer/seamm_util.html#module-seamm_util.job_files">seamm_util.job_files</a>
+</li>
         <li><a href="developer/seamm_util.html#module-seamm_util.list_definition">seamm_util.list_definition</a>
 </li>
         <li><a href="developer/seamm_util.html#module-seamm_util.md_statistics">seamm_util.md_statistics</a>
@@ -506,21 +544,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       </ul></li>
   </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.mtime">mtime (seamm_util.job_files.Entry attribute)</a>
+</li>
+  </ul></td>
 </tr></table>
 
 <h2 id="N">N</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="developer/seamm_util.html#seamm_util.printing.Printer.name">name (seamm_util.printing.Printer property)</a>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.name">name (seamm_util.job_files.Entry attribute)</a>
+
+      <ul>
+        <li><a href="developer/seamm_util.html#seamm_util.printing.Printer.name">(seamm_util.printing.Printer property)</a>
 </li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.printing.normal">normal() (in module seamm_util.printing)</a>
 
       <ul>
         <li><a href="developer/seamm_util.html#seamm_util.printing.Printer.normal">(seamm_util.printing.Printer method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.fingerprint.normalize_lines">normalize_lines() (in module seamm_util.fingerprint)</a>
 </li>
   </ul></td>
@@ -530,6 +576,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.include_open.Open">Open (class in seamm_util.include_open)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.open">open() (seamm_util.job_files.JobFolder method)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -554,15 +602,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <ul>
         <li><a href="developer/seamm_util.html#seamm_util.include_open.Open.path">(seamm_util.include_open.Open property)</a>
 </li>
+        <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.path">(seamm_util.job_files.Entry attribute)</a>
+</li>
       </ul></li>
       <li><a href="developer/seamm_util.html#seamm_util.include_open.Open.paths">paths (seamm_util.include_open.Open property)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.water_models.Water.pdb">pdb() (seamm_util.water_models.Water method)</a>
 </li>
-      <li><a href="developer/seamm_util.html#seamm_util.printing.PlaceHolder">PlaceHolder (class in seamm_util.printing)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.printing.PlaceHolder">PlaceHolder (class in seamm_util.printing)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.plotting.Plot">Plot (class in seamm_util.plotting)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.printing.Printer.print">print() (seamm_util.printing.Printer method)</a>
@@ -585,14 +635,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <h2 id="R">R</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.read_bytes">read_bytes() (seamm_util.job_files.JobFolder method)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.seamm_file.File.read_header">read_header() (seamm_util.seamm_file.File method)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.read_text">read_text() (seamm_util.job_files.JobFolder method)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.real_path">real_path() (seamm_util.job_files.JobFolder method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record">Record (class in seamm_util.zenodo)</a>
 </li>
-      <li><a href="developer/seamm_util.html#seamm_util.water_models.SPC_E.reference">reference() (seamm_util.water_models.SPC_E method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.water_models.SPC_E.reference">reference() (seamm_util.water_models.SPC_E method)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record.remove_file">remove_file() (seamm_util.zenodo.Record method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record.remove_keyword">remove_keyword() (seamm_util.zenodo.Record method)</a>
@@ -672,6 +728,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
       <ul>
         <li><a href="developer/seamm_util.html#module-seamm_util.include_open">module</a>
+</li>
+      </ul></li>
+      <li>
+    seamm_util.job_files
+
+      <ul>
+        <li><a href="developer/seamm_util.html#module-seamm_util.job_files">module</a>
 </li>
       </ul></li>
       <li>
@@ -786,7 +849,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.printing.setPrinterClass">setPrinterClass() (in module seamm_util.printing)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.shared_cache">shared_cache (in module seamm_util.job_files)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.printing.shutdown">shutdown() (in module seamm_util.printing)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.size">size (seamm_util.job_files.Entry attribute)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.units.sort_dimensions">sort_dimensions() (in module seamm_util.units)</a>
 </li>
@@ -801,6 +868,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <li><a href="developer/seamm_util.html#seamm_util.include_open.splitext">splitext() (in module seamm_util.include_open)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.include_open.Open.stack">stack() (seamm_util.include_open.Open method)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.stat">stat() (seamm_util.job_files.JobFolder method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record.submitted">submitted (seamm_util.zenodo.Record property)</a>
 </li>
@@ -844,6 +913,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.plotting.Trace">Trace (class in seamm_util.plotting)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.type">type (seamm_util.job_files.Entry attribute)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -878,10 +949,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <h2 id="W">W</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="developer/seamm_util.html#seamm_util.water_models.Water">Water (class in seamm_util.water_models)</a>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.walk">walk() (seamm_util.job_files.JobFolder method)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.water_models.Water">Water (class in seamm_util.water_models)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.plotting.Figure.write_file">write_file() (seamm_util.plotting.Figure method)</a>
 </li>
   </ul></td>
