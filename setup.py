@@ -53,6 +53,11 @@ setup(
     # deployment
     install_requires=requirements,
     extras_require={"test": ["mendeleev"]},
+    entry_points={
+        'console_scripts': [
+            'seamm-job-files=seamm_util.job_files:main',
+        ],
+    },
     test_suite='tests',
 
     # Valid platforms your code works on, adjust to your flavor

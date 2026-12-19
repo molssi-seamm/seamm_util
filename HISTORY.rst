@@ -1,6 +1,20 @@
 =======
 History
 =======
+2026.12.19 -- Reading a job's files, including archived loop iterations
+    * New module ``seamm_util.job_files``. A loop's iterations can leave hundreds of
+      thousands of small files; to keep a job's folder small, the iterations of a
+      finished loop can be replaced by one zip file in the loop's folder,
+      ``seamm_iterations.zip``. ``JobFolder`` reads a job's folder with the members
+      of those zips shown as if they were on disk: listing folders, file sizes and
+      times, and reading files, straight from the zip and without extracting
+      anything. ``extract()`` copies a file out when a real file is needed. A real
+      file or folder wins over a member with the same name, and no path can leave
+      the job's folder.
+    * The open zips are kept, so that a server opens a zip of a long loop (about a
+      second for 250,000 members) once rather than for every request.
+    * New command ``seamm-job-files ls|cat|extract`` does the same from the shell.
+
 2026.10.30 -- split_values: split a list of values, keeping backslashes
     * New ``split_values()`` splits a string of values typed by a user at whitespace,
       honouring single and double quotes like ``shlex.split``, but keeps backslashes
