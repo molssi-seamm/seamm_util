@@ -1,6 +1,19 @@
 =======
 History
 =======
+2026.12.20 -- References to another job's files, and restoring archived iterations
+    * ``job:`` references are now parsed and found in one place for every step and
+      script: ``parse_job_reference``, ``find_job`` and ``job_reference_path`` in
+      ``seamm_util.job_files``. A file of another job that is archived in a loop's
+      ``seamm_iterations.zip`` is copied into the job asking for it, under
+      ``job_refs/<job number>/``, since a job never writes into another; a copy
+      made before is used again.
+    * ``JobFolder.local_path`` gives a path on disk for a file or folder of a job,
+      copying it out of the archive if needed.
+    * ``unarchive`` restores the folders of a job's archived iterations, with their
+      times and permissions, keeping any real file of the same name. Resuming a
+      job does this first.
+
 2026.12.19 -- Reading a job's files, including archived loop iterations
     * New module ``seamm_util.job_files``. A loop's iterations can leave hundreds of
       thousands of small files; to keep a job's folder small, the iterations of a

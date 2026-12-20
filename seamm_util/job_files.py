@@ -28,6 +28,13 @@ in the zip of the nearest folder above that has one. A folder's listing merges i
 real entries with those of that zip; where both have the same name, the real one
 is used. So a folder left behind by an interrupted archiving run hides nothing.
 
+References to a job's files (``job:NAME``, ``job:///NAME`` and ``job://<n>/NAME``)
+are handled here too, for every step and script: :func:`parse_job_reference`,
+:func:`find_job`, and :func:`job_reference_path` or :func:`readable_path`, which
+give a path on disk for another job's file, copying an archived one into the job
+asking for it.
+:func:`unarchive` restores a job's folders, as resuming the job needs.
+
 Paths are always relative to the job's folder, with "/" as the separator. A path
 that would leave the job's folder (an absolute path, "..", or a symbolic link that
 points outside) raises :class:`PermissionError`.
@@ -497,6 +504,213 @@ class JobFolder:
         if entry.mtime is not None:
             os.utime(destination, (entry.mtime, entry.mtime))
         return destination
+
+    def local_path(self, path, destination):
+        """A path on disk for a file or folder of the job, for code that needs one.
+
+        A file or folder on disk is its own path. An archived file is copied to
+        ``<destination>/<path>``, and an archived folder with all its files; a
+        copy made before is used again if it has the same size and time. A real
+        folder is returned as it is, without the archived members inside it.
+
+        Raises FileNotFoundError if there is no such file or folder.
+        """
+        parts, kind, real, *_ = self._locate(path)
+        if kind in ("dir", "file"):
+            return Path(real)
+        relative = "/".join(parts)
+        target = Path(destination).joinpath(*parts)
+        if kind == "member-file":
+            self._copy(self.stat(relative), target)
+        else:
+            target.mkdir(parents=True, exist_ok=True)
+            for entry in self.walk(relative):
+                self._copy(entry, Path(destination).joinpath(*entry.path.split("/")))
+        return target
+
+    def _copy(self, entry, target):
+        """Copy a file to ``target`` unless a copy with its size and time is there."""
+        try:
+            st = target.stat()
+        except FileNotFoundError:
+            st = None
+        if (
+            st is not None
+            and st.st_size == entry.size
+            and entry.mtime is not None
+            and abs(st.st_mtime - entry.mtime) < 1
+        ):
+            return
+        tmp = target.with_name(target.name + ".copying")
+        self.extract(entry.path, tmp)
+        os.replace(tmp, target)
+
+
+# ----------------------------------------------------------------------------
+# References to a job's files: job:NAME, job:///NAME and job://<n>/NAME
+# ----------------------------------------------------------------------------
+
+
+def parse_job_reference(text):
+    """Parse a ``job:`` reference into ``(job number, path)``.
+
+    ``job:NAME`` and ``job:///NAME`` name a file of this job, giving
+    ``(None, "NAME")``; ``job://<n>/NAME`` names a file of job ``n``, giving
+    ``(n, "NAME")``. Returns None if the text is not a ``job:`` reference at all,
+    and raises ValueError if it is a malformed one.
+    """
+    if not text.startswith("job:"):
+        return None
+    rest = text[4:]
+    if rest.startswith("//"):
+        after = rest[2:]
+        if after.startswith("/"):
+            return None, after[1:]
+        number, separator, tail = after.partition("/")
+        if not separator:
+            raise ValueError(f"Malformed job reference '{text}'.")
+        try:
+            job_no = int(number)
+        except ValueError:
+            raise ValueError(
+                f"Malformed job reference '{text}': '{number}' is not a job number."
+            )
+        return job_no, tail
+    if rest.startswith("/"):
+        raise ValueError(f"Malformed job reference '{text}'.")
+    return None, rest
+
+
+def jobs_root(job_directory):
+    """The ``Jobs`` folder of an installation, from the folder of one of its jobs
+    (``Jobs/projects/<project>/Job_NNNNNN``). Raises ValueError if the layout is
+    not that.
+    """
+    root = Path(job_directory).parent.parent.parent
+    if root.name != "Jobs":
+        raise ValueError(
+            f"Could not find the 'Jobs' folder above the job '{job_directory}' "
+            f"('{root}' is not named 'Jobs'): referring to another job by number "
+            "needs SEAMM's Jobs/<project>/Job_NNNNNN layout."
+        )
+    return root
+
+
+def find_job(job_no, root):
+    """The folder of job number ``job_no`` under the ``Jobs`` folder ``root``.
+
+    Raises ValueError if there is none, or more than one.
+    """
+    paths = [*Path(root).glob(f"*/*/Job_{job_no:06d}")]
+    if len(paths) == 0:
+        raise ValueError(f"Could not find job '{job_no}'.")
+    if len(paths) > 1:
+        listing = "\n\t".join(str(p) for p in paths)
+        raise ValueError(f"Found multiple matches for job {job_no}:\n\t{listing}")
+    return paths[0]
+
+
+def job_reference_path(job_no, path, job_directory, copies=None):
+    """A path on disk for a file or folder of another job, ``job://<n>/<path>``.
+
+    ``job_directory`` is the folder of the job asking, which finds the other job
+    in the same installation. A file on disk is its own path. One archived in a
+    ``seamm_iterations.zip`` is copied into ``copies`` (by default
+    ``<job_directory>/job_refs/<n>``): a job reads another job's files but never
+    writes into it. A path that does not exist is returned as it would be on
+    disk, for the caller to report.
+    """
+    other = find_job(job_no, jobs_root(job_directory))
+    if copies is None:
+        copies = Path(job_directory) / "job_refs" / str(job_no)
+    return readable_path(other, path, copies)
+
+
+def readable_path(job_directory, path, copies):
+    """A path on disk for a file or folder of a job: its own if it is on disk,
+    else a copy in ``copies`` of the archived one. A path that does not exist is
+    returned as it would be on disk.
+    """
+    on_disk = Path(job_directory) / path
+    if on_disk.exists():
+        return on_disk
+    folder = JobFolder(job_directory)
+    try:
+        if folder.exists(path):
+            return folder.local_path(path, copies)
+    except PermissionError:
+        pass
+    return on_disk
+
+
+# ----------------------------------------------------------------------------
+# Restoring archived iterations
+# ----------------------------------------------------------------------------
+
+
+def unarchive(directory):
+    """Restore the folders of every ``seamm_iterations.zip`` in a job, then delete
+    the zips. Returns the number of files restored.
+
+    Each member is written beside its final name and renamed into place once its
+    size is checked, with its time and permissions; a real file of the same name
+    is kept. A run that is interrupted can simply be run again. Resuming a job
+    whose iterations were archived does this first.
+    """
+    directory = Path(directory)
+    n = 0
+    zips = sorted(directory.rglob(ARCHIVE_NAME), key=lambda p: len(p.parts))
+    for zip_path in zips:
+        n += _unarchive_folder(zip_path.parent)
+    return n
+
+
+def _unarchive_folder(folder):
+    folder = Path(folder)
+    zip_path = folder / ARCHIVE_NAME
+    n = 0
+    with zipfile.ZipFile(zip_path) as zf:
+        infos = zf.infolist()
+        for info in infos:
+            if not _safe_member(info.filename.rstrip("/")):
+                raise ValueError(f"{zip_path} has an unsafe member '{info.filename}'")
+        for info in infos:
+            target = folder / info.filename
+            if info.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            if target.name == ARCHIVE_NAME:
+                continue  # never a zip in a zip; readers ignore it too
+            if target.exists():
+                continue  # a real file wins
+            target.parent.mkdir(parents=True, exist_ok=True)
+            tmp = target.with_name(target.name + ".unarchiving")
+            with zf.open(info) as source, open(tmp, "wb") as out:
+                shutil.copyfileobj(source, out, 1 << 20)
+            mode = (info.external_attr >> 16) & 0o7777
+            if mode:
+                os.chmod(tmp, mode)
+            when = _zip_mtime(info)
+            if when is not None:
+                os.utime(tmp, (when, when))
+            if tmp.stat().st_size != info.file_size:
+                raise OSError(f"{target} was not restored whole")
+            os.replace(tmp, target)
+            n += 1
+        # Folders' times, deepest first, after their contents
+        for info in sorted(
+            (i for i in infos if i.is_dir()), key=lambda i: -i.filename.count("/")
+        ):
+            when = _zip_mtime(info)
+            if when is not None:
+                os.utime(folder / info.filename, (when, when))
+    fd = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    zip_path.unlink()
+    return n
 
 
 def _join(prefix, name):
