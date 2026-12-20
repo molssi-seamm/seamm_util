@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>seamm_util package &mdash; SEAMM Util 2026.12.19 documentation</title>
+  <title>seamm_util package &mdash; SEAMM Util 2026.12.20 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/css/custom.css" />
@@ -22,7 +22,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=9738cb86"></script>
+      <script src="../_static/documentation_options.js?v=bd830c5c"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -822,6 +822,12 @@ hand to an external program.</p>
 in the zip of the nearest folder above that has one. A folder’s listing merges its
 real entries with those of that zip; where both have the same name, the real one
 is used. So a folder left behind by an interrupted archiving run hides nothing.</p>
+<p>References to a job’s files (<code class="docutils literal notranslate"><span class="pre">job:NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">job:///NAME</span></code> and <code class="docutils literal notranslate"><span class="pre">job://&lt;n&gt;/NAME</span></code>)
+are handled here too, for every step and script: <a class="reference internal" href="#seamm_util.job_files.parse_job_reference" title="seamm_util.job_files.parse_job_reference"><code class="xref py py-func docutils literal notranslate"><span class="pre">parse_job_reference()</span></code></a>,
+<a class="reference internal" href="#seamm_util.job_files.find_job" title="seamm_util.job_files.find_job"><code class="xref py py-func docutils literal notranslate"><span class="pre">find_job()</span></code></a>, and <a class="reference internal" href="#seamm_util.job_files.job_reference_path" title="seamm_util.job_files.job_reference_path"><code class="xref py py-func docutils literal notranslate"><span class="pre">job_reference_path()</span></code></a> or <a class="reference internal" href="#seamm_util.job_files.readable_path" title="seamm_util.job_files.readable_path"><code class="xref py py-func docutils literal notranslate"><span class="pre">readable_path()</span></code></a>, which
+give a path on disk for another job’s file, copying an archived one into the job
+asking for it.
+<a class="reference internal" href="#seamm_util.job_files.unarchive" title="seamm_util.job_files.unarchive"><code class="xref py py-func docutils literal notranslate"><span class="pre">unarchive()</span></code></a> restores a job’s folders, as resuming the job needs.</p>
 <p>Paths are always relative to the job’s folder, with “/” as the separator. A path
 that would leave the job’s folder (an absolute path, “..”, or a symbolic link that
 points outside) raises <code class="xref py py-class docutils literal notranslate"><span class="pre">PermissionError</span></code>.</p>
@@ -971,6 +977,17 @@ left out, as are entries that cannot be read.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="seamm_util.job_files.JobFolder.local_path">
+<span class="sig-name descname"><span class="pre">local_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">destination</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#JobFolder.local_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.JobFolder.local_path" title="Link to this definition"></a></dt>
+<dd><p>A path on disk for a file or folder of the job, for code that needs one.</p>
+<p>A file or folder on disk is its own path. An archived file is copied to
+<code class="docutils literal notranslate"><span class="pre">&lt;destination&gt;/&lt;path&gt;</span></code>, and an archived folder with all its files; a
+copy made before is used again if it has the same size and time. A real
+folder is returned as it is, without the archived members inside it.</p>
+<p>Raises FileNotFoundError if there is no such file or folder.</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="seamm_util.job_files.JobFolder.open">
 <span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#JobFolder.open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.JobFolder.open" title="Link to this definition"></a></dt>
 <dd><p>Open a file of the job for reading, as binary.</p>
@@ -1015,15 +1032,71 @@ walk there. <code class="docutils literal notranslate"><span class="pre">max_dep
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="seamm_util.job_files.find_job">
+<span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">find_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_no</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#find_job"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.find_job" title="Link to this definition"></a></dt>
+<dd><p>The folder of job number <code class="docutils literal notranslate"><span class="pre">job_no</span></code> under the <code class="docutils literal notranslate"><span class="pre">Jobs</span></code> folder <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p>
+<p>Raises ValueError if there is none, or more than one.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_util.job_files.job_reference_path">
+<span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">job_reference_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_no</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">copies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#job_reference_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.job_reference_path" title="Link to this definition"></a></dt>
+<dd><p>A path on disk for a file or folder of another job, <code class="docutils literal notranslate"><span class="pre">job://&lt;n&gt;/&lt;path&gt;</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">job_directory</span></code> is the folder of the job asking, which finds the other job
+in the same installation. A file on disk is its own path. One archived in a
+<code class="docutils literal notranslate"><span class="pre">seamm_iterations.zip</span></code> is copied into <code class="docutils literal notranslate"><span class="pre">copies</span></code> (by default
+<code class="docutils literal notranslate"><span class="pre">&lt;job_directory&gt;/job_refs/&lt;n&gt;</span></code>): a job reads another job’s files but never
+writes into it. A path that does not exist is returned as it would be on
+disk, for the caller to report.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_util.job_files.jobs_root">
+<span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">jobs_root</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#jobs_root"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.jobs_root" title="Link to this definition"></a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">Jobs</span></code> folder of an installation, from the folder of one of its jobs
+(<code class="docutils literal notranslate"><span class="pre">Jobs/projects/&lt;project&gt;/Job_NNNNNN</span></code>). Raises ValueError if the layout is
+not that.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="seamm_util.job_files.main">
 <span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">argv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.main" title="Link to this definition"></a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">seamm-job-files</span></code>: list, print or extract the files of a job.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_util.job_files.parse_job_reference">
+<span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">parse_job_reference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#parse_job_reference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.parse_job_reference" title="Link to this definition"></a></dt>
+<dd><p>Parse a <code class="docutils literal notranslate"><span class="pre">job:</span></code> reference into <code class="docutils literal notranslate"><span class="pre">(job</span> <span class="pre">number,</span> <span class="pre">path)</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">job:NAME</span></code> and <code class="docutils literal notranslate"><span class="pre">job:///NAME</span></code> name a file of this job, giving
+<code class="docutils literal notranslate"><span class="pre">(None,</span> <span class="pre">&quot;NAME&quot;)</span></code>; <code class="docutils literal notranslate"><span class="pre">job://&lt;n&gt;/NAME</span></code> names a file of job <code class="docutils literal notranslate"><span class="pre">n</span></code>, giving
+<code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">&quot;NAME&quot;)</span></code>. Returns None if the text is not a <code class="docutils literal notranslate"><span class="pre">job:</span></code> reference at all,
+and raises ValueError if it is a malformed one.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_util.job_files.readable_path">
+<span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">readable_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">copies</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#readable_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.readable_path" title="Link to this definition"></a></dt>
+<dd><p>A path on disk for a file or folder of a job: its own if it is on disk,
+else a copy in <code class="docutils literal notranslate"><span class="pre">copies</span></code> of the archived one. A path that does not exist is
+returned as it would be on disk.</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="seamm_util.job_files.shared_cache">
 <span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">shared_cache</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;seamm_util.job_files.ArchiveCache</span> <span class="pre">object&gt;</span></span><a class="headerlink" href="#seamm_util.job_files.shared_cache" title="Link to this definition"></a></dt>
 <dd><p>The cache shared by every JobFolder that is not given its own</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_util.job_files.unarchive">
+<span class="sig-prename descclassname"><span class="pre">seamm_util.job_files.</span></span><span class="sig-name descname"><span class="pre">unarchive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_util/job_files.html#unarchive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_util.job_files.unarchive" title="Link to this definition"></a></dt>
+<dd><p>Restore the folders of every <code class="docutils literal notranslate"><span class="pre">seamm_iterations.zip</span></code> in a job, then delete
+the zips. Returns the number of files restored.</p>
+<p>Each member is written beside its final name and renamed into place once its
+size is checked, with its time and permissions; a real file of the same name
+is kept. A run that is interrupted can simply be run again. Resuming a job
+whose iterations were archived does this first.</p>
 </dd></dl>
 
 </section>

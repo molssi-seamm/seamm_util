@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>History &mdash; SEAMM Util 2026.12.19 documentation</title>
+  <title>History &mdash; SEAMM Util 2026.12.20 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/css/custom.css" />
@@ -22,7 +22,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=9738cb86"></script>
+      <script src="_static/documentation_options.js?v=bd830c5c"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -96,6 +96,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <section id="history">
 <h1>History<a class="headerlink" href="#history" title="Link to this heading"></a></h1>
 <dl class="simple">
+<dt>2026.12.20 – References to another job’s files, and restoring archived iterations</dt><dd><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">job:</span></code> references are now parsed and found in one place for every step and
+script: <code class="docutils literal notranslate"><span class="pre">parse_job_reference</span></code>, <code class="docutils literal notranslate"><span class="pre">find_job</span></code> and <code class="docutils literal notranslate"><span class="pre">job_reference_path</span></code> in
+<code class="docutils literal notranslate"><span class="pre">seamm_util.job_files</span></code>. A file of another job that is archived in a loop’s
+<code class="docutils literal notranslate"><span class="pre">seamm_iterations.zip</span></code> is copied into the job asking for it, under
+<code class="docutils literal notranslate"><span class="pre">job_refs/&lt;job</span> <span class="pre">number&gt;/</span></code>, since a job never writes into another; a copy
+made before is used again.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">JobFolder.local_path</span></code> gives a path on disk for a file or folder of a job,
+copying it out of the archive if needed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unarchive</span></code> restores the folders of a job’s archived iterations, with their
+times and permissions, keeping any real file of the same name. Resuming a
+job does this first.</p></li>
+</ul>
+</dd>
 <dt>2026.12.19 – Reading a job’s files, including archived loop iterations</dt><dd><ul class="simple">
 <li><p>New module <code class="docutils literal notranslate"><span class="pre">seamm_util.job_files</span></code>. A loop’s iterations can leave hundreds of
 thousands of small files; to keep a job’s folder small, the iterations of a

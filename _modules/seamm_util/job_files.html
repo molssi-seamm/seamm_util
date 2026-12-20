@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>seamm_util.job_files &mdash; SEAMM Util 2026.12.19 documentation</title>
+  <title>seamm_util.job_files &mdash; SEAMM Util 2026.12.20 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css" />
@@ -21,7 +21,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=9738cb86"></script>
+      <script src="../../_static/documentation_options.js?v=bd830c5c"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -121,6 +121,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <span class="sd">in the zip of the nearest folder above that has one. A folder's listing merges its</span>
 <span class="sd">real entries with those of that zip; where both have the same name, the real one</span>
 <span class="sd">is used. So a folder left behind by an interrupted archiving run hides nothing.</span>
+
+<span class="sd">References to a job's files (``job:NAME``, ``job:///NAME`` and ``job://&lt;n&gt;/NAME``)</span>
+<span class="sd">are handled here too, for every step and script: :func:`parse_job_reference`,</span>
+<span class="sd">:func:`find_job`, and :func:`job_reference_path` or :func:`readable_path`, which</span>
+<span class="sd">give a path on disk for another job's file, copying an archived one into the job</span>
+<span class="sd">asking for it.</span>
+<span class="sd">:func:`unarchive` restores a job's folders, as resuming the job needs.</span>
 
 <span class="sd">Paths are always relative to the job's folder, with "/" as the separator. A path</span>
 <span class="sd">that would leave the job's folder (an absolute path, "..", or a symbolic link that</span>
@@ -640,8 +647,236 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">mtime</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">os</span><span class="o">.</span><span class="n">utime</span><span class="p">(</span><span class="n">destination</span><span class="p">,</span> <span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">mtime</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">mtime</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">destination</span></div>
-</div>
 
+
+<div class="viewcode-block" id="JobFolder.local_path">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_files.JobFolder.local_path">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">local_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">destination</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""A path on disk for a file or folder of the job, for code that needs one.</span>
+
+<span class="sd">        A file or folder on disk is its own path. An archived file is copied to</span>
+<span class="sd">        ``&lt;destination&gt;/&lt;path&gt;``, and an archived folder with all its files; a</span>
+<span class="sd">        copy made before is used again if it has the same size and time. A real</span>
+<span class="sd">        folder is returned as it is, without the archived members inside it.</span>
+
+<span class="sd">        Raises FileNotFoundError if there is no such file or folder.</span>
+<span class="sd">        """</span>
+        <span class="n">parts</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">real</span><span class="p">,</span> <span class="o">*</span><span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_locate</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"dir"</span><span class="p">,</span> <span class="s2">"file"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">real</span><span class="p">)</span>
+        <span class="n">relative</span> <span class="o">=</span> <span class="s2">"/"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+        <span class="n">target</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">destination</span><span class="p">)</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="o">*</span><span class="n">parts</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"member-file"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_copy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">relative</span><span class="p">),</span> <span class="n">target</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">target</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">relative</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_copy</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">destination</span><span class="p">)</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="o">*</span><span class="n">entry</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="n">target</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_copy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">target</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Copy a file to ``target`` unless a copy with its size and time is there."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">st</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+            <span class="n">st</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">st</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">st</span><span class="o">.</span><span class="n">st_size</span> <span class="o">==</span> <span class="n">entry</span><span class="o">.</span><span class="n">size</span>
+            <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">mtime</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">st</span><span class="o">.</span><span class="n">st_mtime</span> <span class="o">-</span> <span class="n">entry</span><span class="o">.</span><span class="n">mtime</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span>
+        <span class="p">):</span>
+            <span class="k">return</span>
+        <span class="n">tmp</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".copying"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="c1"># References to a job's files: job:NAME, job:///NAME and job://&lt;n&gt;/NAME</span>
+<span class="c1"># ----------------------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="parse_job_reference">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_files.parse_job_reference">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_job_reference</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Parse a ``job:`` reference into ``(job number, path)``.</span>
+
+<span class="sd">    ``job:NAME`` and ``job:///NAME`` name a file of this job, giving</span>
+<span class="sd">    ``(None, "NAME")``; ``job://&lt;n&gt;/NAME`` names a file of job ``n``, giving</span>
+<span class="sd">    ``(n, "NAME")``. Returns None if the text is not a ``job:`` reference at all,</span>
+<span class="sd">    and raises ValueError if it is a malformed one.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"job:"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">rest</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="mi">4</span><span class="p">:]</span>
+    <span class="k">if</span> <span class="n">rest</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"//"</span><span class="p">):</span>
+        <span class="n">after</span> <span class="o">=</span> <span class="n">rest</span><span class="p">[</span><span class="mi">2</span><span class="p">:]</span>
+        <span class="k">if</span> <span class="n">after</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">after</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="n">number</span><span class="p">,</span> <span class="n">separator</span><span class="p">,</span> <span class="n">tail</span> <span class="o">=</span> <span class="n">after</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">separator</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Malformed job reference '</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">'."</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">job_no</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">number</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Malformed job reference '</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">': '</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">' is not a job number."</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">job_no</span><span class="p">,</span> <span class="n">tail</span>
+    <span class="k">if</span> <span class="n">rest</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Malformed job reference '</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">'."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">rest</span></div>
+
+
+
+<div class="viewcode-block" id="jobs_root">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_files.jobs_root">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">jobs_root</span><span class="p">(</span><span class="n">job_directory</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The ``Jobs`` folder of an installation, from the folder of one of its jobs</span>
+<span class="sd">    (``Jobs/projects/&lt;project&gt;/Job_NNNNNN``). Raises ValueError if the layout is</span>
+<span class="sd">    not that.</span>
+<span class="sd">    """</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">job_directory</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
+    <span class="k">if</span> <span class="n">root</span><span class="o">.</span><span class="n">name</span> <span class="o">!=</span> <span class="s2">"Jobs"</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Could not find the 'Jobs' folder above the job '</span><span class="si">{</span><span class="n">job_directory</span><span class="si">}</span><span class="s2">' "</span>
+            <span class="sa">f</span><span class="s2">"('</span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">' is not named 'Jobs'): referring to another job by number "</span>
+            <span class="s2">"needs SEAMM's Jobs/&lt;project&gt;/Job_NNNNNN layout."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">root</span></div>
+
+
+
+<div class="viewcode-block" id="find_job">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_files.find_job">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_job</span><span class="p">(</span><span class="n">job_no</span><span class="p">,</span> <span class="n">root</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The folder of job number ``job_no`` under the ``Jobs`` folder ``root``.</span>
+
+<span class="sd">    Raises ValueError if there is none, or more than one.</span>
+<span class="sd">    """</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="sa">f</span><span class="s2">"*/*/Job_</span><span class="si">{</span><span class="n">job_no</span><span class="si">:</span><span class="s2">06d</span><span class="si">}</span><span class="s2">"</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not find job '</span><span class="si">{</span><span class="n">job_no</span><span class="si">}</span><span class="s2">'."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">listing</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\t</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Found multiple matches for job </span><span class="si">{</span><span class="n">job_no</span><span class="si">}</span><span class="s2">:</span><span class="se">\n\t</span><span class="si">{</span><span class="n">listing</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="job_reference_path">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_files.job_reference_path">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">job_reference_path</span><span class="p">(</span><span class="n">job_no</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">job_directory</span><span class="p">,</span> <span class="n">copies</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A path on disk for a file or folder of another job, ``job://&lt;n&gt;/&lt;path&gt;``.</span>
+
+<span class="sd">    ``job_directory`` is the folder of the job asking, which finds the other job</span>
+<span class="sd">    in the same installation. A file on disk is its own path. One archived in a</span>
+<span class="sd">    ``seamm_iterations.zip`` is copied into ``copies`` (by default</span>
+<span class="sd">    ``&lt;job_directory&gt;/job_refs/&lt;n&gt;``): a job reads another job's files but never</span>
+<span class="sd">    writes into it. A path that does not exist is returned as it would be on</span>
+<span class="sd">    disk, for the caller to report.</span>
+<span class="sd">    """</span>
+    <span class="n">other</span> <span class="o">=</span> <span class="n">find_job</span><span class="p">(</span><span class="n">job_no</span><span class="p">,</span> <span class="n">jobs_root</span><span class="p">(</span><span class="n">job_directory</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">copies</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">copies</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">job_directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"job_refs"</span> <span class="o">/</span> <span class="nb">str</span><span class="p">(</span><span class="n">job_no</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">readable_path</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">copies</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="readable_path">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_files.readable_path">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">readable_path</span><span class="p">(</span><span class="n">job_directory</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">copies</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A path on disk for a file or folder of a job: its own if it is on disk,</span>
+<span class="sd">    else a copy in ``copies`` of the archived one. A path that does not exist is</span>
+<span class="sd">    returned as it would be on disk.</span>
+<span class="sd">    """</span>
+    <span class="n">on_disk</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">job_directory</span><span class="p">)</span> <span class="o">/</span> <span class="n">path</span>
+    <span class="k">if</span> <span class="n">on_disk</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">on_disk</span>
+    <span class="n">folder</span> <span class="o">=</span> <span class="n">JobFolder</span><span class="p">(</span><span class="n">job_directory</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">folder</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">folder</span><span class="o">.</span><span class="n">local_path</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">copies</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">PermissionError</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">return</span> <span class="n">on_disk</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="c1"># Restoring archived iterations</span>
+<span class="c1"># ----------------------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="unarchive">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_files.unarchive">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">unarchive</span><span class="p">(</span><span class="n">directory</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Restore the folders of every ``seamm_iterations.zip`` in a job, then delete</span>
+<span class="sd">    the zips. Returns the number of files restored.</span>
+
+<span class="sd">    Each member is written beside its final name and renamed into place once its</span>
+<span class="sd">    size is checked, with its time and permissions; a real file of the same name</span>
+<span class="sd">    is kept. A run that is interrupted can simply be run again. Resuming a job</span>
+<span class="sd">    whose iterations were archived does this first.</span>
+<span class="sd">    """</span>
+    <span class="n">directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">zips</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">directory</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="n">ARCHIVE_NAME</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">parts</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">zip_path</span> <span class="ow">in</span> <span class="n">zips</span><span class="p">:</span>
+        <span class="n">n</span> <span class="o">+=</span> <span class="n">_unarchive_folder</span><span class="p">(</span><span class="n">zip_path</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_unarchive_folder</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
+    <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+    <span class="n">zip_path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="n">ARCHIVE_NAME</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">zip_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">zf</span><span class="p">:</span>
+        <span class="n">infos</span> <span class="o">=</span> <span class="n">zf</span><span class="o">.</span><span class="n">infolist</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">infos</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">_safe_member</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">zip_path</span><span class="si">}</span><span class="s2"> has an unsafe member '</span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">infos</span><span class="p">:</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="n">info</span><span class="o">.</span><span class="n">filename</span>
+            <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+                <span class="n">target</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">ARCHIVE_NAME</span><span class="p">:</span>
+                <span class="k">continue</span>  <span class="c1"># never a zip in a zip; readers ignore it too</span>
+            <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                <span class="k">continue</span>  <span class="c1"># a real file wins</span>
+            <span class="n">target</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">tmp</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".unarchiving"</span><span class="p">)</span>
+            <span class="k">with</span> <span class="n">zf</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">info</span><span class="p">)</span> <span class="k">as</span> <span class="n">source</span><span class="p">,</span> <span class="nb">open</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">out</span><span class="p">:</span>
+                <span class="n">shutil</span><span class="o">.</span><span class="n">copyfileobj</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">)</span>
+            <span class="n">mode</span> <span class="o">=</span> <span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">external_attr</span> <span class="o">&gt;&gt;</span> <span class="mi">16</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mo">0o7777</span>
+            <span class="k">if</span> <span class="n">mode</span><span class="p">:</span>
+                <span class="n">os</span><span class="o">.</span><span class="n">chmod</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
+            <span class="n">when</span> <span class="o">=</span> <span class="n">_zip_mtime</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">os</span><span class="o">.</span><span class="n">utime</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="p">(</span><span class="n">when</span><span class="p">,</span> <span class="n">when</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">tmp</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">!=</span> <span class="n">info</span><span class="o">.</span><span class="n">file_size</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">OSError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2"> was not restored whole"</span><span class="p">)</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+            <span class="n">n</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="c1"># Folders' times, deepest first, after their contents</span>
+        <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">infos</span> <span class="k">if</span> <span class="n">i</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="o">-</span><span class="n">i</span><span class="o">.</span><span class="n">filename</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="n">when</span> <span class="o">=</span> <span class="n">_zip_mtime</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">os</span><span class="o">.</span><span class="n">utime</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="p">,</span> <span class="p">(</span><span class="n">when</span><span class="p">,</span> <span class="n">when</span><span class="p">))</span>
+    <span class="n">fd</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_RDONLY</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+    <span class="n">zip_path</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">n</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_join</span><span class="p">(</span><span class="n">prefix</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
