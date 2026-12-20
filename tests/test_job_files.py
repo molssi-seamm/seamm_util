@@ -249,3 +249,112 @@ def test_command_line(job, tmp_path, capsys):
     assert target.read_text() == "x of 1\n"
     assert main(["cat", str(job), "7/nothing"]) == 1
     assert "No such file" in capsys.readouterr().err
+
+
+# --------------------------------------------------------------------------
+# job: references, local paths, and unarchiving
+# --------------------------------------------------------------------------
+
+
+def jobs(tmp_path):
+    """Two jobs of an installation: job 5 with an archived loop, and job 9."""
+    from pathlib import Path
+
+    root = Path(tmp_path) / "Jobs" / "projects"
+    five = root / "A" / "Job_000005"
+    (five / "7").mkdir(parents=True)
+    (five / "structure.sdf").write_text("on disk\n")
+    _zip(
+        five / "7" / ARCHIVE_NAME,
+        {"iter_1/final.sdf": "first\n", "iter_1/3/out.txt": "three\n"},
+        directories=["iter_1/empty"],
+    )
+    nine = root / "B" / "Job_000009"
+    nine.mkdir(parents=True)
+    return five, nine
+
+
+def test_parse_job_reference():
+    from seamm_util.job_files import parse_job_reference
+
+    assert parse_job_reference("plain.sdf") is None
+    assert parse_job_reference("job:a/b.sdf") == (None, "a/b.sdf")
+    assert parse_job_reference("job:///a/b.sdf") == (None, "a/b.sdf")
+    assert parse_job_reference("job://12/a/b.sdf") == (12, "a/b.sdf")
+    for bad in ("job:/a", "job://12", "job://x/a"):
+        with pytest.raises(ValueError, match="Malformed"):
+            parse_job_reference(bad)
+
+
+def test_find_job(tmp_path):
+    from seamm_util.job_files import find_job, jobs_root
+
+    five, nine = jobs(tmp_path)
+    root = jobs_root(nine)
+    assert root.name == "Jobs"
+    assert find_job(5, root) == five
+    with pytest.raises(ValueError, match="Could not find job '6'"):
+        find_job(6, root)
+    with pytest.raises(ValueError, match="not named 'Jobs'"):
+        jobs_root(tmp_path / "x" / "y" / "z" / "Job_000001")
+
+
+def test_job_reference_on_disk_and_archived(tmp_path):
+    from seamm_util.job_files import job_reference_path
+
+    five, nine = jobs(tmp_path)
+    # On disk: the other job's own file, nothing copied
+    assert job_reference_path(5, "structure.sdf", nine) == five / "structure.sdf"
+    assert not (nine / "job_refs").exists()
+    # Archived: copied into this job, never written into the other
+    path = job_reference_path(5, "7/iter_1/final.sdf", nine)
+    assert path == nine / "job_refs" / "5" / "7" / "iter_1" / "final.sdf"
+    assert path.read_text() == "first\n"
+    assert sorted(p.name for p in (five / "7").iterdir()) == [ARCHIVE_NAME]
+    # A second reference uses the copy again
+    mtime = path.stat().st_mtime_ns
+    path.with_name("marker").write_text("")
+    assert job_reference_path(5, "7/iter_1/final.sdf", nine) == path
+    assert path.stat().st_mtime_ns == mtime
+    # A folder brings all its files
+    folder = job_reference_path(5, "7/iter_1", nine)
+    assert (folder / "3" / "out.txt").read_text() == "three\n"
+    # Missing: the path as it would be, for the caller to report
+    assert job_reference_path(5, "7/iter_9/x", nine) == five / "7" / "iter_9" / "x"
+    assert job_reference_path(5, "../Job_000009", nine) == five / "../Job_000009"
+
+
+def test_unarchive(tmp_path):
+    from seamm_util.job_files import unarchive
+
+    five, _ = jobs(tmp_path)
+    assert unarchive(five) == 2
+    assert not (five / "7" / ARCHIVE_NAME).exists()
+    assert (five / "7" / "iter_1" / "final.sdf").read_text() == "first\n"
+    assert (five / "7" / "iter_1" / "empty").is_dir()
+    expected = time.mktime((2026, 12, 19, 12, 0, 0, 0, 0, -1))
+    assert (five / "7" / "iter_1" / "final.sdf").stat().st_mtime == expected
+    assert unarchive(five) == 0
+
+
+def test_unarchive_keeps_real_files_and_refuses_unsafe_members(job):
+    from seamm_util.job_files import unarchive
+
+    with pytest.raises(ValueError, match="unsafe member"):
+        unarchive(job)
+    assert (job / "7" / ARCHIVE_NAME).exists()  # nothing changed
+
+    with zipfile.ZipFile(job / "7" / ARCHIVE_NAME) as z:
+        safe = {
+            i.filename: z.read(i)
+            for i in z.infolist()
+            if not i.filename.startswith(("..", "/"))
+        }
+    (job / "7" / ARCHIVE_NAME).unlink()
+    _zip(job / "7" / ARCHIVE_NAME, safe)
+    unarchive(job)
+    assert (job / "7" / "iter_1" / "a.out").read_text() == "on disk\n"  # real wins
+    assert (job / "7" / "iter_2" / "3" / "4" / "deep.out").read_text() == "deep\n"
+    assert (job / "7" / "iter_3" / "3" / "i2" / "y.out").read_text() == "y2\n"
+    assert not (job / "7" / "iter_2" / ARCHIVE_NAME).exists()
+    assert not list(job.rglob(ARCHIVE_NAME))
