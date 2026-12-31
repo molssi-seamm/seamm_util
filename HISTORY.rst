@@ -1,6 +1,13 @@
 =======
 History
 =======
+2026.12.30 -- Archiving a job's loops, for the job itself
+    * ``seamm_util.job_archive`` packs the iterations of a job's loops into one zip per
+      loop. It was part of ``seamm-manager archive-jobs`` and is now shared with
+      seamm-exec, which uses it when a job ends to archive the loops that ask for it.
+    * An iteration that is both in the zip and a folder, after an interruption, is now
+      compared by checksum, not only by size, before its folder is deleted.
+
 2026.12.20 -- References to another job's files, and restoring archived iterations
     * ``job:`` references are now parsed and found in one place for every step and
       script: ``parse_job_reference``, ``find_job`` and ``job_reference_path`` in
