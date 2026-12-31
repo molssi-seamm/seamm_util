@@ -11,9 +11,11 @@ or in the ini file, labeled by the type of section.
 
 import argparse
 import configparser
+import copy
 import logging
 import os
 from pathlib import Path
+import re
 import sys
 
 # logging.basicConfig(level="WARNING")
@@ -25,6 +27,14 @@ logger = logging.getLogger(__name__)
 # option is not found it to raise an exception. Created to enable `None' as
 # a valid fallback value.
 _UNSET = object()
+_DEFAULT_INTERPOLATION = configparser.ExtendedInterpolation()
+
+
+def _escape_dollars(value):
+    """Escape bare dollars, consuming existing $$ pairs and preserving ${...}."""
+    if isinstance(value, str) and "$" in value:
+        return re.sub(r"\$\$|\$(?!\{)", "$$", value)
+    return value
 
 
 class ArgumentParser(object):
@@ -46,7 +56,7 @@ class ArgumentParser(object):
             os.path.expanduser("~/.seamm.d/seamm.ini"),
             "seamm.ini",
         ],
-        interpolation=configparser.ExtendedInterpolation(),
+        interpolation=_DEFAULT_INTERPOLATION,
         **kwargs,
     ):
         """Command-line and .ini parser for SEAMM"""
@@ -140,6 +150,10 @@ class ArgumentParser(object):
 
     def parse_args(self, args=None):
         """Parse the .ini file and command-line arguments.
+
+        By default, ${name} and ${section:name} refer to other options.
+        Both a bare dollar sign and $$ give a literal dollar sign. Pass an
+        explicit interpolation policy to the constructor to change this.
 
         There are three distinct steps to the process:
 
@@ -272,6 +286,12 @@ class ArgumentParser(object):
                 else:
                     origin[variable] = "commandline"
 
+        # Prepare all sections first, since references can cross sections.
+        if self._interpolation is _DEFAULT_INTERPOLATION:
+            for options in self._options.values():
+                for option, value in options.items():
+                    options[option] = _escape_dollars(value)
+
         # Handle any interpolations, putting the results in a temporary mirror
         tmp = {}
         for section, options in self._options.items():
@@ -319,7 +339,9 @@ class ArgumentParser(object):
             else:
                 return fallback
 
-        if raw or value is None:
+        # parse_args already expanded the options. A second pass would
+        # interpret literal dollars and escaped references again.
+        if raw or value is None or self._interpolation is _DEFAULT_INTERPOLATION:
             return value
         else:
             return self._interpolation.before_get(self, section, option, value, d)
@@ -487,8 +509,25 @@ class ArgumentParser(object):
             if section != self.default_section:
                 raise configparser.NoSectionError(section)
         orig_keys = list(d.keys())
-        # Update with the entry specific variables
-        if vars:
+        context = self
+        if not raw and self._interpolation is _DEFAULT_INTERPOLATION:
+            if not vars:
+                return list(d.items())
+            # Only the overrides need expansion. Treat already resolved
+            # options in all sections as literals, including references.
+            context = copy.copy(self)
+            context._options = {
+                name: {
+                    k: v.replace("$", "$$") if isinstance(v, str) else v
+                    for k, v in values.items()
+                }
+                for name, values in self._options.items()
+            }
+            d = context._options[section]
+            for key, value in vars.items():
+                d[self.optionxform(key)] = _escape_dollars(value)
+        elif vars:
+            d = d.copy()
             for key, value in vars.items():
                 d[self.optionxform(key)] = value
         if raw:
@@ -499,8 +538,10 @@ class ArgumentParser(object):
         else:
 
             def value_getter(option):
+                if context is not self and not isinstance(d[option], str):
+                    return d[option]
                 return self._interpolation.before_get(
-                    self, section, option, d[option], d
+                    context, section, option, d[option], d
                 )
 
         return [(option, value_getter(option)) for option in orig_keys]
