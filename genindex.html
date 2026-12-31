@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Index &mdash; SEAMM Util 2026.12.20 documentation</title>
+  <title>Index &mdash; SEAMM Util 2026.12.30 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/css/custom.css" />
@@ -21,7 +21,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=bd830c5c"></script>
+      <script src="_static/documentation_options.js?v=d94cdc18"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -122,6 +122,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <h2 id="A">A</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.Totals.add">add() (seamm_util.job_archive.Totals method)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser.add_argument">add_argument() (seamm_util.argument_parser.ArgumentParser method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser.add_argument_group">add_argument_group() (seamm_util.argument_parser.ArgumentParser method)</a>
@@ -148,21 +150,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.printing.Printer.addHandler">addHandler() (seamm_util.printing.Printer method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.printing.addLevelName">addLevelName() (in module seamm_util.printing)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.md_statistics.analyze_autocorrelation">analyze_autocorrelation() (in module seamm_util.md_statistics)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.printing.PlaceHolder.append">append() (seamm_util.printing.PlaceHolder method)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.md_statistics.ar1">ar1() (in module seamm_util.md_statistics)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.archive">archive (seamm_util.job_files.Entry attribute)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.archive_job">archive_job() (in module seamm_util.job_archive)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.archive_loop">archive_loop() (in module seamm_util.job_archive)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.archive_loops">archive_loops() (in module seamm_util.job_archive)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.ARCHIVE_NAME">ARCHIVE_NAME (in module seamm_util.job_files)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.ArchiveCache">ArchiveCache (class in seamm_util.job_files)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.ArchiveError">ArchiveError</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser">ArgumentParser (class in seamm_util.argument_parser)</a>
 </li>
@@ -250,6 +260,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.include_open.Open.depth">depth (seamm_util.include_open.Open property)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.Totals.describe">describe() (seamm_util.job_archive.Totals method)</a>
+</li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record.description">description (seamm_util.zenodo.Record property)</a>
 </li>
   </ul></td>
@@ -280,6 +292,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry">Entry (class in seamm_util.job_files)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.ESTIMATED_RATIO">ESTIMATED_RATIO (in module seamm_util.job_archive)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="developer/seamm_util.html#seamm_util.argument_parser.ArgumentParser.exists">exists() (seamm_util.argument_parser.ArgumentParser method)</a>
@@ -308,9 +322,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.zenodo.Record.files">files() (seamm_util.zenodo.Record method)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.find_job">find_job() (in module seamm_util.job_files)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="developer/seamm_util.html#seamm_util.job_files.find_job">find_job() (in module seamm_util.job_files)</a>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.find_loop_folders">find_loop_folders() (in module seamm_util.job_archive)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.water_models.Water.find_waters">find_waters() (seamm_util.water_models.Water static method)</a>
 </li>
@@ -410,13 +426,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.is_dir">is_dir (seamm_util.job_files.Entry property)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.is_dir">is_dir() (seamm_util.job_files.JobFolder method)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.is_dir">is_dir() (seamm_util.job_files.JobFolder method)</a>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.is_failed">is_failed() (in module seamm_util.job_archive)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.Entry.is_file">is_file (seamm_util.job_files.Entry property)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.is_file">is_file() (seamm_util.job_files.JobFolder method)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.is_iteration">is_iteration() (in module seamm_util.job_archive)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.variable_names.is_valid">is_valid() (in module seamm_util.variable_names)</a>
 </li>
@@ -476,6 +496,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.job_files.JobFolder.local_path">local_path() (seamm_util.job_files.JobFolder method)</a>
 </li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.LoopResult">LoopResult (class in seamm_util.job_archive)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -519,6 +541,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <li><a href="developer/seamm_util.html#module-seamm_util.fingerprint">seamm_util.fingerprint</a>
 </li>
         <li><a href="developer/seamm_util.html#module-seamm_util.include_open">seamm_util.include_open</a>
+</li>
+        <li><a href="developer/seamm_util.html#module-seamm_util.job_archive">seamm_util.job_archive</a>
 </li>
         <li><a href="developer/seamm_util.html#module-seamm_util.job_files">seamm_util.job_files</a>
 </li>
@@ -743,6 +767,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       </ul></li>
       <li>
+    seamm_util.job_archive
+
+      <ul>
+        <li><a href="developer/seamm_util.html#module-seamm_util.job_archive">module</a>
+</li>
+      </ul></li>
+      <li>
     seamm_util.job_files
 
       <ul>
@@ -922,6 +953,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </li>
       </ul></li>
       <li><a href="developer/seamm_util.html#seamm_util.include_open.Open.total_lines">total_lines (seamm_util.include_open.Open property)</a>
+</li>
+      <li><a href="developer/seamm_util.html#seamm_util.job_archive.Totals">Totals (class in seamm_util.job_archive)</a>
 </li>
       <li><a href="developer/seamm_util.html#seamm_util.plotting.Trace">Trace (class in seamm_util.plotting)</a>
 </li>

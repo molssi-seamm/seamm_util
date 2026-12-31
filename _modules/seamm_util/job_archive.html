@@ -1,0 +1,571 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>seamm_util.job_archive &mdash; SEAMM Util 2026.12.30 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css" />
+
+  
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
+<!-- End Google Tag Manager -->
+
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=d94cdc18"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PQXXTJ2"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+ 
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            SEAMM Util
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../readme.html">SEAMM Util</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../authors.html">Credits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history.html">History</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://molssi-seamm.github.io">Main SEAMM documentation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">SEAMM Util</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">seamm_util.job_archive</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for seamm_util.job_archive</h1><div class="highlight"><pre>
+<span></span><span class="c1"># -*- coding: utf-8 -*-</span>
+
+<span class="sd">"""Archive the iterations of a job's loops, one zip per loop folder.</span>
+
+<span class="sd">A loop leaves one folder per iteration, and a long loop leaves hundreds of thousands</span>
+<span class="sd">of small files. The iterations of each loop that succeeded are packed into</span>
+<span class="sd">``&lt;loop folder&gt;/seamm_iterations.zip`` and their folders deleted. The members are</span>
+<span class="sd">paths relative to the loop folder, and every SEAMM reader</span>
+<span class="sd">(:mod:`seamm_util.job_files`) shows them as if they were still in that folder.</span>
+
+<span class="sd">It is done by the job itself when it ends, for the loops that ask for it</span>
+<span class="sd">(:func:`archive_loops`, called by seamm-exec), or later for whole jobs by</span>
+<span class="sd">``seamm-manager archive-jobs`` (:func:`archive_job`).</span>
+
+<span class="sd">The rules:</span>
+
+<span class="sd">* A loop's iterations are found from what the Loop step writes, never from their</span>
+<span class="sd">  names: an iteration folder holds ``iteration.out``, and a failed one also</span>
+<span class="sd">  ``stderr.out``.</span>
+<span class="sd">* The zip is made at the outermost loop: a successful iteration goes into it</span>
+<span class="sd">  whole, with the iterations of any loop inside it.</span>
+<span class="sd">* A failed iteration stays a folder, and the loops inside it are archived the</span>
+<span class="sd">  same way.</span>
+<span class="sd">* A zip never holds another: an inner ``seamm_iterations.zip`` found in an</span>
+<span class="sd">  iteration being packed has its members copied in, under its folder.</span>
+<span class="sd">* Each path is in one place: a real folder, or the zip of the nearest real folder</span>
+<span class="sd">  above it. Nothing is deleted until the new zip has been checked against the</span>
+<span class="sd">  files it replaces.</span>
+<span class="sd">* Resuming a job restores its archived iterations first</span>
+<span class="sd">  (:func:`seamm_util.job_files.unarchive`).</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">stat</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">zipfile</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">zlib</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.job_files</span><span class="w"> </span><span class="kn">import</span> <span class="n">ARCHIVE_NAME</span>
+
+<span class="n">PARTIAL</span> <span class="o">=</span> <span class="n">ARCHIVE_NAME</span> <span class="o">+</span> <span class="s2">".partial"</span>
+<span class="n">ITERATION_MARKER</span> <span class="o">=</span> <span class="s2">"iteration.out"</span>
+<span class="n">FAILED_MARKER</span> <span class="o">=</span> <span class="s2">"stderr.out"</span>
+<span class="c1">#: A rough compression ratio for the estimate in a dry run (Hydrocarbons: 3.0)</span>
+<span class="n">ESTIMATED_RATIO</span> <span class="o">=</span> <span class="mf">3.0</span>
+
+
+<div class="viewcode-block" id="ArchiveError">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.ArchiveError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ArchiveError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A loop folder could not be archived; nothing in it was changed."""</span></div>
+
+
+
+<div class="viewcode-block" id="Totals">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.Totals">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Totals</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What was, or would be, archived."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_loops</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_iterations</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_files</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_entries</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_bytes</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">zip_bytes</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_failed</span> <span class="o">=</span> <span class="mi">0</span>
+
+<div class="viewcode-block" id="Totals.add">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.Totals.add">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">(</span><span class="n">other</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">+</span> <span class="n">value</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Totals.describe">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.Totals.describe">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dry_run</span><span class="p">):</span>
+        <span class="n">loops</span> <span class="o">=</span> <span class="n">_count</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_loops</span><span class="p">,</span> <span class="s2">"loop"</span><span class="p">)</span>
+        <span class="n">iterations</span> <span class="o">=</span> <span class="n">_count</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_iterations</span><span class="p">,</span> <span class="s2">"iteration"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">loops</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">iterations</span><span class="si">}</span><span class="s2"> to archive "</span>
+                <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_failed</span><span class="si">}</span><span class="s2"> failed stay), </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_entries</span><span class="si">}</span><span class="s2"> entries, "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_size</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bytes</span><span class="p">)</span><span class="si">}</span><span class="s2"> -&gt; ~</span><span class="si">{</span><span class="n">_size</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bytes</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">ESTIMATED_RATIO</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="n">zips</span> <span class="o">=</span> <span class="s2">"zip"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_loops</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"zips"</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">loops</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">iterations</span><span class="si">}</span><span class="s2"> archived "</span>
+            <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_failed</span><span class="si">}</span><span class="s2"> failed kept), </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_entries</span><span class="si">}</span><span class="s2"> entries removed, "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_size</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bytes</span><span class="p">)</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">_size</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zip_bytes</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">zips</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">what</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">s"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_size</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">unit</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"B"</span><span class="p">,</span> <span class="s2">"KB"</span><span class="p">,</span> <span class="s2">"MB"</span><span class="p">,</span> <span class="s2">"GB"</span><span class="p">,</span> <span class="s2">"TB"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">1000</span> <span class="ow">or</span> <span class="n">unit</span> <span class="o">==</span> <span class="s2">"TB"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">unit</span> <span class="o">==</span> <span class="s2">"B"</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">n</span> <span class="o">/=</span> <span class="mi">1000</span>
+
+
+<div class="viewcode-block" id="is_iteration">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.is_iteration">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_iteration</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Whether a folder is a loop iteration: the Loop step writes iteration.out."""</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">/</span> <span class="n">ITERATION_MARKER</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="is_failed">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.is_failed">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_failed</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Whether a loop iteration failed: the Loop step writes its error to stderr.out"""</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">/</span> <span class="n">FAILED_MARKER</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="find_loop_folders">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.find_loop_folders">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_loop_folders</span><span class="p">(</span><span class="n">directory</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The outermost loop folders under a job directory, as ``(folder, iterations,</span>
+<span class="sd">    failed)``, and those inside failed iterations, outermost first.</span>
+
+<span class="sd">    A loop folder is one with iteration folders in it. Successful iterations are</span>
+<span class="sd">    not looked into: they go into the zip whole.</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">visit</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
+        <span class="n">subfolders</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">with</span> <span class="n">os</span><span class="o">.</span><span class="n">scandir</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="k">as</span> <span class="n">entries</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">is_dir</span><span class="p">(</span><span class="n">follow_symlinks</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+                    <span class="n">subfolders</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
+        <span class="n">iterations</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">subfolders</span> <span class="k">if</span> <span class="n">is_iteration</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
+        <span class="n">failed</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">iterations</span> <span class="k">if</span> <span class="n">is_failed</span><span class="p">(</span><span class="n">p</span><span class="p">)]</span>
+        <span class="n">succeeded</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">iterations</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">iterations</span> <span class="ow">or</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="n">ARCHIVE_NAME</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">),</span> <span class="n">succeeded</span><span class="p">,</span> <span class="n">failed</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">sub</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">subfolders</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">sub</span> <span class="ow">in</span> <span class="n">succeeded</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">visit</span><span class="p">(</span><span class="n">sub</span><span class="p">)</span>
+
+    <span class="n">visit</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_members_of</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">base</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``[(path, arcname, is_dir)]`` of a folder's contents, relative to ``base``,</span>
+<span class="sd">    with the inner zips as ``(zip path, folder arcname, None)``.</span>
+
+<span class="sd">    Raises ArchiveError for anything but files and folders (links, sockets, ...).</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">stack</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)]</span>
+    <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+        <span class="n">current</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="n">arcdir</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">base</span><span class="p">)</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span>
+        <span class="k">with</span> <span class="n">os</span><span class="o">.</span><span class="n">scandir</span><span class="p">(</span><span class="n">current</span><span class="p">)</span> <span class="k">as</span> <span class="n">it</span><span class="p">:</span>
+            <span class="n">entries</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">it</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">entries</span><span class="p">:</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">current</span><span class="p">,</span> <span class="n">arcdir</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>  <span class="c1"># an empty folder</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+            <span class="n">mode</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">follow_symlinks</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">st_mode</span>
+            <span class="k">if</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_ISLNK</span><span class="p">(</span><span class="n">mode</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> is a link; links are not archived"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_ISDIR</span><span class="p">(</span><span class="n">mode</span><span class="p">):</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_ISREG</span><span class="p">(</span><span class="n">mode</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">ARCHIVE_NAME</span><span class="p">:</span>
+                    <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">path</span><span class="p">,</span> <span class="n">arcdir</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+                <span class="k">elif</span> <span class="n">entry</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">PARTIAL</span><span class="p">:</span>
+                    <span class="k">continue</span>  <span class="c1"># left by an interrupted run inside; never trusted</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">path</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">arcdir</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> is not a file or folder"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
+
+
+<div class="viewcode-block" id="LoopResult">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.LoopResult">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">LoopResult</span><span class="p">(</span><span class="n">Totals</span><span class="p">):</span>
+    <span class="k">pass</span></div>
+
+
+
+<div class="viewcode-block" id="archive_job">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.archive_job">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">archive_job</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="nb">print</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Archive every loop of one job. Returns the totals."""</span>
+    <span class="n">totals</span> <span class="o">=</span> <span class="n">LoopResult</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">folder</span><span class="p">,</span> <span class="n">succeeded</span><span class="p">,</span> <span class="n">failed</span> <span class="ow">in</span> <span class="n">find_loop_folders</span><span class="p">(</span><span class="n">directory</span><span class="p">):</span>
+        <span class="n">totals</span><span class="o">.</span><span class="n">n_failed</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">succeeded</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">totals</span><span class="o">.</span><span class="n">n_loops</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">archive_loop</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">succeeded</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">)</span>
+        <span class="n">totals</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">totals</span></div>
+
+
+
+<div class="viewcode-block" id="archive_loop">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.archive_loop">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">archive_loop</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Pack the given iteration folders of one loop folder into its zip, check</span>
+<span class="sd">    the zip, then delete the folders.</span>
+
+<span class="sd">    An existing zip (from an interrupted run, or one made at the end of the loop)</span>
+<span class="sd">    is copied and added to. An iteration that is both a folder and in the zip is</span>
+<span class="sd">    checked against the zip and, if it matches, only deleted.</span>
+<span class="sd">    """</span>
+    <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+    <span class="n">zip_path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="n">ARCHIVE_NAME</span>
+    <span class="n">partial</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="n">PARTIAL</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">LoopResult</span><span class="p">()</span>
+
+    <span class="n">existing</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">zip_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">zip_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">zf</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">zf</span><span class="o">.</span><span class="n">infolist</span><span class="p">():</span>
+                <span class="n">existing</span><span class="p">[</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="p">]</span> <span class="o">=</span> <span class="n">info</span>
+
+    <span class="n">in_existing</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">}</span>
+    <span class="n">plan</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># (iteration, members, already in the zip)</span>
+    <span class="k">for</span> <span class="n">iteration</span> <span class="ow">in</span> <span class="n">iterations</span><span class="p">:</span>
+        <span class="n">members</span> <span class="o">=</span> <span class="n">_members_of</span><span class="p">(</span><span class="n">iteration</span><span class="p">,</span> <span class="n">folder</span><span class="p">)</span>
+        <span class="n">in_zip</span> <span class="o">=</span> <span class="n">iteration</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">in_existing</span>
+        <span class="n">plan</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">iteration</span><span class="p">,</span> <span class="n">members</span><span class="p">,</span> <span class="n">in_zip</span><span class="p">))</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">n_iterations</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">arcname</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">members</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">inner</span><span class="p">:</span>
+                    <span class="n">infos</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">inner</span><span class="o">.</span><span class="n">infolist</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">i</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()]</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">n_files</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">infos</span><span class="p">)</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">n_bytes</span> <span class="o">+=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">i</span><span class="o">.</span><span class="n">file_size</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">infos</span><span class="p">)</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">n_entries</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">elif</span> <span class="n">kind</span><span class="p">:</span>
+                <span class="k">pass</span>  <span class="c1"># an empty folder, counted with the folders below</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">n_files</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">n_entries</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">n_bytes</span> <span class="o">+=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">n_entries</span> <span class="o">+=</span> <span class="n">_count_folders</span><span class="p">(</span><span class="n">iteration</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">result</span>
+
+    <span class="n">partial</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># never trusted</span>
+    <span class="k">if</span> <span class="n">zip_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">copyfile</span><span class="p">(</span><span class="n">zip_path</span><span class="p">,</span> <span class="n">partial</span><span class="p">)</span>
+        <span class="n">mode</span> <span class="o">=</span> <span class="s2">"a"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">mode</span> <span class="o">=</span> <span class="s2">"w"</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># arcname -&gt; (size, crc or None)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span>
+            <span class="n">partial</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="n">zipfile</span><span class="o">.</span><span class="n">ZIP_DEFLATED</span><span class="p">,</span> <span class="n">allowZip64</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span> <span class="k">as</span> <span class="n">zf</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">iteration</span><span class="p">,</span> <span class="n">members</span><span class="p">,</span> <span class="n">in_zip</span> <span class="ow">in</span> <span class="n">plan</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">in_zip</span><span class="p">:</span>
+                    <span class="n">_check_against_zip</span><span class="p">(</span><span class="n">iteration</span><span class="p">,</span> <span class="n">members</span><span class="p">,</span> <span class="n">existing</span><span class="p">)</span>
+                    <span class="k">continue</span>
+                <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">arcname</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">arcname</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">members</span> <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+                <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">arcname</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">members</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">_copy_inner_zip</span><span class="p">(</span><span class="n">zf</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">arcname</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">expected</span><span class="p">)</span>
+                    <span class="k">elif</span> <span class="n">kind</span><span class="p">:</span>
+                        <span class="n">zf</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">arcname</span><span class="p">)</span>  <span class="c1"># stored as "arcname/"</span>
+                        <span class="n">expected</span><span class="p">[</span><span class="n">arcname</span> <span class="o">+</span> <span class="s2">"/"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">zf</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">arcname</span><span class="p">)</span>
+                        <span class="n">expected</span><span class="p">[</span><span class="n">arcname</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">_check_zip</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="n">expected</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+        <span class="n">partial</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">raise</span>
+    <span class="n">_fsync</span><span class="p">(</span><span class="n">partial</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="n">zip_path</span><span class="p">)</span>
+    <span class="n">_fsync</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">iteration</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">plan</span><span class="p">:</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">iteration</span><span class="p">)</span>
+    <span class="n">_fsync</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">zip_bytes</span> <span class="o">=</span> <span class="n">zip_path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count_folders</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">dirnames</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="n">n</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">dirnames</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n</span> <span class="o">+</span> <span class="mi">1</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_copy_inner_zip</span><span class="p">(</span><span class="n">zf</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">arcdir</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">expected</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Copy the members of an inner zip into ``zf`` under ``arcdir``. Real files</span>
+<span class="sd">    win over members of the same name."""</span>
+    <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">inner</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">inner</span><span class="o">.</span><span class="n">infolist</span><span class="p">():</span>
+            <span class="n">member</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">filename</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">_safe</span><span class="p">(</span><span class="n">member</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> has an unsafe member '</span><span class="si">{</span><span class="n">member</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+            <span class="n">arcname</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">arcdir</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">member</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="n">arcname</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">new</span> <span class="o">=</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipInfo</span><span class="p">(</span><span class="n">arcname</span><span class="p">,</span> <span class="n">date_time</span><span class="o">=</span><span class="n">info</span><span class="o">.</span><span class="n">date_time</span><span class="p">)</span>
+            <span class="n">new</span><span class="o">.</span><span class="n">external_attr</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">external_attr</span>
+            <span class="n">new</span><span class="o">.</span><span class="n">compress_type</span> <span class="o">=</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZIP_DEFLATED</span>
+            <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+                <span class="n">zf</span><span class="o">.</span><span class="n">writestr</span><span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="sa">b</span><span class="s2">""</span><span class="p">)</span>
+                <span class="n">expected</span><span class="p">[</span><span class="n">arcname</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">with</span> <span class="n">inner</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">info</span><span class="p">)</span> <span class="k">as</span> <span class="n">source</span><span class="p">,</span> <span class="n">zf</span><span class="o">.</span><span class="n">open</span><span class="p">(</span>
+                    <span class="n">new</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">force_zip64</span><span class="o">=</span><span class="kc">True</span>
+                <span class="p">)</span> <span class="k">as</span> <span class="n">out</span><span class="p">:</span>
+                    <span class="n">shutil</span><span class="o">.</span><span class="n">copyfileobj</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">)</span>
+                <span class="n">expected</span><span class="p">[</span><span class="n">arcname</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">file_size</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">CRC</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_safe</span><span class="p">(</span><span class="n">member</span><span class="p">):</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">member</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="ow">not</span> <span class="n">member</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">".."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parts</span> <span class="ow">and</span> <span class="s2">""</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parts</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_against_zip</span><span class="p">(</span><span class="n">iteration</span><span class="p">,</span> <span class="n">members</span><span class="p">,</span> <span class="n">existing</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An iteration both on disk and in the zip must match it to be deleted."""</span>
+    <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">arcname</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">members</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">iteration</span><span class="si">}</span><span class="s2"> is already in the zip but holds </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">; not changed"</span>
+            <span class="p">)</span>
+        <span class="n">info</span> <span class="o">=</span> <span class="n">existing</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">arcname</span> <span class="o">+</span> <span class="s2">"/"</span> <span class="k">if</span> <span class="n">kind</span> <span class="k">else</span> <span class="n">arcname</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">iteration</span><span class="si">}</span><span class="s2"> is already in the zip, but </span><span class="si">{</span><span class="n">arcname</span><span class="si">}</span><span class="s2"> is not; not changed"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">file_size</span> <span class="o">!=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="ow">or</span> <span class="n">info</span><span class="o">.</span><span class="n">CRC</span> <span class="o">!=</span> <span class="n">_crc</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">iteration</span><span class="si">}</span><span class="s2"> is already in the zip, but </span><span class="si">{</span><span class="n">arcname</span><span class="si">}</span><span class="s2"> differs; not changed"</span>
+            <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_crc</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The checksum of a file, as a zip records it."""</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
+        <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="n">fd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">zlib</span><span class="o">.</span><span class="n">crc32</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_zip</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">expected</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Every expected member is in the zip with its size (and CRC), and every</span>
+<span class="sd">    member's data is intact."""</span>
+    <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">zf</span><span class="p">:</span>
+        <span class="n">infos</span> <span class="o">=</span> <span class="n">zf</span><span class="o">.</span><span class="n">NameToInfo</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">crc</span><span class="p">)</span> <span class="ow">in</span> <span class="n">expected</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">info</span> <span class="o">=</span> <span class="n">infos</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is missing from </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">file_size</span> <span class="o">!=</span> <span class="n">size</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> has the wrong size in </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">crc</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">info</span><span class="o">.</span><span class="n">CRC</span> <span class="o">!=</span> <span class="n">crc</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> has the wrong checksum in </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">bad</span> <span class="o">=</span> <span class="n">zf</span><span class="o">.</span><span class="n">testzip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">bad</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ArchiveError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bad</span><span class="si">}</span><span class="s2"> is corrupt in </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_fsync</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="n">fd</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_RDONLY</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="archive_loops">
+<a class="viewcode-back" href="../../developer/seamm_util.html#seamm_util.job_archive.archive_loops">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">archive_loops</span><span class="p">(</span><span class="n">job_directory</span><span class="p">,</span> <span class="n">folders</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Archive some loops of a job, as the job does for them when it ends.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    job_directory : str or pathlib.Path</span>
+<span class="sd">        The job's directory.</span>
+<span class="sd">    folders : [str]</span>
+<span class="sd">        The loops' folders, relative to the job's directory. Those no longer there</span>
+<span class="sd">        (in an iteration that was removed, or already packed with the loop around</span>
+<span class="sd">        it) are passed over.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    (Totals, [str])</span>
+<span class="sd">        What was archived, and for each loop that could not be, why. Such a loop</span>
+<span class="sd">        keeps its folders: failing to archive never costs any files.</span>
+<span class="sd">    """</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">job_directory</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="n">totals</span> <span class="o">=</span> <span class="n">LoopResult</span><span class="p">()</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="c1"># Outermost first, so that a loop inside another goes into its zip</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">folders</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">parts</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">))):</span>
+        <span class="n">folder</span> <span class="o">=</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">folder</span> <span class="ow">in</span> <span class="n">seen</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">folder</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+            <span class="k">continue</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">root</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">folder</span><span class="o">.</span><span class="n">parents</span><span class="p">:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: it is not in the job's directory"</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">totals</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">archive_job</span><span class="p">(</span><span class="n">folder</span><span class="p">))</span>
+        <span class="k">except</span> <span class="p">(</span><span class="n">ArchiveError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">BadZipFile</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">totals</span><span class="p">,</span> <span class="n">problems</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p></p>
+  </div>
+
+  
+
+<p>
+<div class="row">
+  <div class="column_left">
+    <a href="https://molssi.org/" target="_blank" title="Go to MolSSI in a new tab">
+      <img src="/_images/MolSSI.jpg" alt="The MolSSI" style="border:0;">
+    </a>
+  </div>
+  <div class="column">
+    &copy; Copyright 2019-2021, the Molecular Sciences Software Institute,
+    which receives funding from the National Science Foundation under awards OAC-1547580
+    and CHE-2136142.
+  </div>
+  <div class="column_right">
+    <a href="https://nsf.gov/" target="_blank" title="Go to the NSF in a new tab">
+      <img src="/_images/NSF_4-Color_bitmap_Logo.png" alt="The NSF" style="border:0;">
+    </a>
+  </div>
+</div>
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
